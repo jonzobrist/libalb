@@ -41,6 +41,11 @@ Homepage = "https://github.com/yourusername/libalb"
 Repository = "https://github.com/yourusername/libalb"
 Documentation = "https://github.com/yourusername/libalb#readme"
 
+[project.scripts]
+alb-logs-manager = "libalb.cli.manager:main"
+alb-logs-download = "libalb.cli.download:main"
+alb-logs-analyze = "libalb.cli.analyze:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

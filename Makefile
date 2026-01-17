@@ -10,27 +10,27 @@ install:  ## Install package with all dependencies
 	uv pip install -e ".[dev,s3]"
 
 test:  ## Run tests
-	pytest
+	uv run pytest
 
 test-cov:  ## Run tests with coverage report
-	pytest --cov=libalb --cov-report=term-missing --cov-report=html
+	uv run pytest --cov=libalb --cov-report=term-missing --cov-report=html
 
 lint:  ## Run linter
-	ruff check src/ tests/
+	uv run ruff check src/ tests/
 
 format:  ## Format code with black
-	black src/ tests/ examples/
+	uv run black src/ tests/ examples/
 
 format-check:  ## Check code formatting
-	black --check src/ tests/ examples/
+	uv run black --check src/ tests/ examples/
 
 type-check:  ## Run type checker
-	mypy src/
+	uv run mypy src/
 
 check-all: format-check lint type-check test  ## Run all checks
 
 run-example:  ## Run the basic usage example
-	python examples/basic_usage.py
+	uv run python examples/basic_usage.py
 
 clean:  ## Clean up generated files
 	rm -rf build/
@@ -45,6 +45,6 @@ clean:  ## Clean up generated files
 	find . -type f -name "*.pyc" -delete
 
 build:  ## Build distribution packages
-	python -m build
+	uv build
 
 .DEFAULT_GOAL := help
