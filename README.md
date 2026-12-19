@@ -1,80 +1,53 @@
 # libalb
 
-A Python library for processing AWS Application Load Balancer (ALB) logs.
+libalb helps engineers troubleshoot AWS Application Load Balancer (ALB)
+incidents from the command line. Start with a load balancer and a time
+window, retrieve the relevant logs, then identify which requests failed
+or slowed down and which clients, URLs, and targets were affected.
 
-## Features
+## Project goals
 
-- **Parse access logs**: Extract detailed request/response information
-- **Parse connection logs**: Analyze TLS connection details
-- **Parse health check logs**: Monitor target health status
-- **S3 integration**: Read logs directly from S3 buckets (optional)
-- **Type-safe**: Full type hints for better IDE support and code quality
-- **Well-tested**: Comprehensive test suite with pytest
+- Make local analysis of plain and compressed logs reliable, even for large collections.
+- Help engineers locate logging settings and retrieve just the S3 data they need.
+- Distinguish errors reported by the load balancer from errors returned by targets.
+- Make results reproducible with explicit filters, visible parse failures, and exportable data.
+- Keep parsing and analysis reusable in a typed Python library shared by the CLI.
 
-## Installation
+The CLI is the primary deliverable. Continuous monitoring, dashboards, and
+machine learning are outside the current scope.
 
-### Basic installation
+See the [project status and roadmap](PROJECT_OVERVIEW.md) and [CLI guide](CLI_TOOLS.md).
 
-```bash
-# Using uv (recommended)
-uv pip install libalb
-
-# Using pip
-pip install libalb
-```
-
-### With S3 support
+## Quick start from a checkout
 
 ```bash
-# Using uv
-uv pip install "libalb[s3]"
+uv sync --frozen --extra dev --extra s3
+source .venv/bin/activate
 
-# Using pip
-pip install "libalb[s3]"
+# Point these commands at a directory of unpacked ALB access logs.
+alb-logs-analyze ./logs
+alb-logs-analyze ./logs --status 5xx --top-urls 10
+alb-logs-analyze ./logs --slow 2
 ```
 
-### Development installation
+**Alpha limitations** — Use a directory restricted to the ALB and period
+of interest. The analyzer skips gzip files and its time filters can drop
+valid requests. Downloads can include other ALBs under a shared prefix.
+See [known limitations](PROJECT_OVERVIEW.md#alpha-status) before drawing
+conclusions from an empty report.
 
-```bash
-# Clone the repository
-git clone https://github.com/yourusername/libalb.git
-cd libalb
-
-# Install with development dependencies
-uv pip install -e ".[dev,s3]"
-```
-
-## Quick Start
-
-### Parsing Access Logs
+### Python access log example
 
 ```python
-from libalb import parse_access_log, parse_access_log_file
+from libalb.access_logs import parse_access_log_file
 
-# Parse a single log line
-log_line = 'https 2018-07-02T22:23:00.186641Z app/my-loadbalancer/...'
-entry = parse_access_log(log_line)
-
-print(f"Client: {entry.client_ip}:{entry.client_port}")
-print(f"Status: {entry.elb_status_code}")
-print(f"Request: {entry.request_method} {entry.request_url}")
-
-# Parse an entire log file
-entries = parse_access_log_file('access.log')
-for entry in entries:
+for entry in parse_access_log_file("access.log"):
     if entry.elb_status_code >= 500:
-        print(f"Server error at {entry.timestamp}: {entry.request_url}")
+        print(entry.timestamp, entry.request_url, entry.target_status_code)
 ```
 
-### Parsing Connection Logs
-
-```python
-from libalb.connection_logs import parse_connection_log_file
-
-entries = parse_connection_log_file('connection.log')
-for entry in entries:
-    print(f"TLS {entry.tls_protocol} with {entry.tls_cipher}")
-```
+Connection and health check formats are listed below for reference.
+Their parsers are unfinished.
 
 ### Reading Logs from S3
 
@@ -134,7 +107,7 @@ Health check logs track target health:
 
 ```bash
 # Clone and install with dev dependencies
-git clone https://github.com/yourusername/libalb.git
+git clone https://github.com/jonzobrist/libalb.git
 cd libalb
 uv pip install -e ".[dev,s3]"
 ```
@@ -217,13 +190,3 @@ Contributions are welcome! Please:
 3. Add tests for new functionality
 4. Ensure all tests pass and code is formatted
 5. Submit a pull request
-
-## Roadmap
-
-- [ ] Implement core parsing logic for all log types
-- [ ] Add filtering and querying capabilities
-- [ ] Support for streaming large log files
-- [ ] CLI tool for quick log analysis
-- [ ] Export to various formats (JSON, CSV, Parquet)
-- [ ] Integration with pandas DataFrames
-- [ ] Log aggregation and statistics

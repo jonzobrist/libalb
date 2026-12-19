@@ -228,29 +228,8 @@ Shared test data available to all tests:
 
 ## Next Steps
 
-### Phase 1: Core Parsing (Start Here!)
-
-1. Implement `parse_access_log()` with tests
-2. Implement `parse_connection_log()` with tests
-3. Implement `parse_health_log()` with tests
-
-### Phase 2: File Handling
-
-1. Implement `parse_access_log_file()` with tests
-2. Add support for gzip-compressed files
-3. Add progress reporting for large files
-
-### Phase 3: S3 Integration
-
-1. Test S3 reader with moto (AWS mocking)
-2. Add retry logic for failed S3 calls
-3. Add support for S3 Select for efficient filtering
-
-### Phase 4: Analysis Features
-
-1. Add filtering utilities
-2. Add aggregation functions
-3. Add export to various formats (JSON, CSV, Parquet)
+Follow the [CLI troubleshooting delivery plan](PROJECT_OVERVIEW.md#delivery-plan).
+Start with a regression test for incident time filtering.
 
 ## Tips for Claude Code Sessions
 

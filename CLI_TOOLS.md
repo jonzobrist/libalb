@@ -2,6 +2,8 @@
 
 ## Overview
 
+**Alpha limitations** — Downloads filter by object modification time and can include other ALBs sharing a prefix. Verify file scope before analysis. The analyzer skips gzip files and time filters can discard valid records. See [status and workarounds](README.md#quick-start-from-a-checkout).
+
 The libalb package includes three powerful command-line tools for managing and analyzing AWS Application Load Balancer logs:
 
 1. **alb-logs-manager** - Configuration and log discovery
@@ -385,38 +387,9 @@ alb-logs-analyze ./incident-logs \
   --top-clients 10
 ```
 
-### Workflow 3: Regular Monitoring
-```bash
-#!/bin/bash
-# daily-log-analysis.sh
 
-ALB_NAME="my-alb"
-LOG_DIR="./logs"
-DATE=$(date +%Y-%m-%d)
 
-# Download yesterday's logs
-alb-logs-download $ALB_NAME --last 24h --output $LOG_DIR
-
-# Generate daily report
-echo "=== Daily ALB Report for $DATE ===" > report-$DATE.txt
-
-# Summary stats
-alb-logs-analyze $LOG_DIR >> report-$DATE.txt
-
-# Check for errors
-echo -e "\n\n=== Errors ===" >> report-$DATE.txt
-alb-logs-analyze $LOG_DIR --status 4xx >> report-$DATE.txt
-alb-logs-analyze $LOG_DIR --status 5xx >> report-$DATE.txt
-
-# Check for slow requests
-echo -e "\n\n=== Slow Requests (>2s) ===" >> report-$DATE.txt
-alb-logs-analyze $LOG_DIR --slow 2.0 >> report-$DATE.txt
-
-# Email report
-mail -s "ALB Daily Report - $DATE" ops@example.com < report-$DATE.txt
-```
-
-### Workflow 4: Capacity Planning
+### Workflow 3: Capacity Planning
 ```bash
 # Download a week of logs
 alb-logs-download my-alb --last 7d --output ./week-logs
