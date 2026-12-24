@@ -24,17 +24,15 @@ See the [project status and roadmap](PROJECT_OVERVIEW.md) and [CLI guide](CLI_TO
 uv sync --frozen --extra dev --extra s3
 source .venv/bin/activate
 
-# Point these commands at a directory of unpacked ALB access logs.
+# Point these commands at a directory of plain or gzip ALB access logs.
 alb-logs-analyze ./logs
 alb-logs-analyze ./logs --status 5xx --top-urls 10
 alb-logs-analyze ./logs --slow 2
 ```
 
-**Alpha limitations** — Use a directory restricted to the ALB and period
-of interest. The analyzer skips gzip files and its time filters can drop
-valid requests. Downloads can include other ALBs under a shared prefix.
-See [known limitations](PROJECT_OVERVIEW.md#alpha-status) before drawing
-conclusions from an empty report.
+Use `--summary` for large collections and `--output json` or `--output csv`
+for matching records. See the [incident workflow](CLI_TOOLS.md#incident-selection)
+for UTC boundaries, delayed delivery and handling incomplete reports.
 
 ### Python access log example
 

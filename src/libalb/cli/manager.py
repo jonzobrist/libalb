@@ -22,9 +22,10 @@ Usage:
 import argparse
 import json
 import sys
-from datetime import datetime, timedelta
-from typing import Optional, Dict, List, Any
-from pathlib import Path
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+from libalb.incident import access_key, parse_datetime
 
 try:
     import boto3
@@ -331,7 +332,6 @@ class ALBLogsManager:
 
         # Build S3 prefix based on ALB log structure
         # Format: prefix/AWSLogs/account-id/elasticloadbalancing/region/YYYY/MM/DD/
-        alb_name = alb['LoadBalancerArn'].split('/')[-3] + '/' + alb['LoadBalancerArn'].split('/')[-2] + '/' + alb['LoadBalancerArn'].split('/')[-1]
 
         if prefix:
             base_prefix = f"{prefix}/AWSLogs/{self.account_id}/elasticloadbalancing/{self.region}/"
@@ -362,12 +362,12 @@ class ALBLogsManager:
                     # Filter by time range if specified
                     if start_time or end_time:
                         last_modified = obj['LastModified']
-                        if start_time and last_modified < start_time.replace(tzinfo=last_modified.tzinfo):
+                        if start_time and last_modified < start_time:
                             continue
-                        if end_time and last_modified > end_time.replace(tzinfo=last_modified.tzinfo):
+                        if end_time and last_modified > end_time:
                             continue
 
-                    if key.endswith('.log.gz') or key.endswith('.log'):
+                    if access_key(key, alb["LoadBalancerArn"]):
                         log_files.append({
                             'key': key,
                             'size': obj['Size'],
@@ -396,7 +396,7 @@ class ALBLogsManager:
 
         except ClientError as e:
             print(f"{Colors.RED}Error listing log files: {e}{Colors.END}")
-            return []
+            raise
 
     def display_bucket_policy_template(self, bucket: str) -> None:
         """Display a bucket policy template for ALB logging."""
@@ -448,28 +448,9 @@ class ALBLogsManager:
         print(f"{Colors.BOLD}{Colors.BLUE}S3 Bucket Policy Template for {bucket}:{Colors.END}\n")
         print(json.dumps(policy, indent=2))
         print(f"\n{Colors.YELLOW}To apply this policy:{Colors.END}")
-        print(f"  1. Save the above JSON to a file (e.g., policy.json)")
+        print("  1. Save the above JSON to a file (e.g., policy.json)")
         print(f"  2. Run: aws s3api put-bucket-policy --bucket {bucket} --policy file://policy.json")
         print()
-
-
-def parse_datetime(date_str: str) -> datetime:
-    """Parse datetime string in various formats."""
-    formats = [
-        '%Y-%m-%d',
-        '%Y-%m-%d %H:%M',
-        '%Y-%m-%dT%H:%M',
-        '%Y-%m-%d %H:%M:%S',
-        '%Y-%m-%dT%H:%M:%S',
-    ]
-
-    for fmt in formats:
-        try:
-            return datetime.strptime(date_str, fmt)
-        except ValueError:
-            continue
-
-    raise ValueError(f"Could not parse date: {date_str}")
 
 
 def main():
@@ -568,10 +549,18 @@ def main():
         if not alb:
             return 1
 
-        start_time = parse_datetime(args.start) if args.start else None
-        end_time = parse_datetime(args.end) if args.end else None
+        try:
+            start_time = parse_datetime(args.start) if args.start else None
+            end_time = parse_datetime(args.end) if args.end else None
+        except ValueError as exc:
+            parser.error(str(exc))
+        if start_time and end_time and start_time > end_time:
+            parser.error("--end precedes --start")
 
-        manager.list_log_files(alb, start_time, end_time)
+        try:
+            manager.list_log_files(alb, start_time, end_time)
+        except ClientError:
+            return 1
 
     elif args.command == 'bucket-policy':
         manager.display_bucket_policy_template(args.bucket)

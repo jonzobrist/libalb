@@ -31,15 +31,18 @@ import argparse
 import gzip
 import hashlib
 import json
-import os
+import shutil
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Optional, List, Dict, Any
+from typing import Any, Dict, List, Optional
+
+from libalb.incident import access_key, parse_datetime
 
 try:
     import boto3
+    from botocore.config import Config
     from botocore.exceptions import ClientError, NoCredentialsError
 except ImportError:
     print("Error: boto3 is required. Install with: uv pip install 'libalb[s3]'")
@@ -86,7 +89,9 @@ class LogDownloader:
         try:
             self.session = boto3.Session(**session_kwargs)
             self.elbv2_client = self.session.client('elbv2')
-            self.s3_client = self.session.client('s3')
+            self.s3_client = self.session.client(
+                's3', config=Config(retries={'mode': 'standard', 'total_max_attempts': 4})
+            )
             self.sts_client = self.session.client('sts')
 
             self.account_id = self.sts_client.get_caller_identity()['Account']
@@ -191,6 +196,7 @@ class LogDownloader:
         self,
         bucket: str,
         prefix: str,
+        arn: str,
         start_time: Optional[datetime] = None,
         end_time: Optional[datetime] = None
     ) -> List[Dict[str, Any]]:
@@ -208,16 +214,16 @@ class LogDownloader:
                     key = obj['Key']
 
                     # Only process log files
-                    if not (key.endswith('.log.gz') or key.endswith('.log')):
+                    if not access_key(key, arn):
                         continue
 
                     # Time filtering based on LastModified
                     last_modified = obj['LastModified']
 
-                    if start_time and last_modified < start_time.replace(tzinfo=last_modified.tzinfo):
+                    if start_time and last_modified < start_time:
                         continue
 
-                    if end_time and last_modified > end_time.replace(tzinfo=last_modified.tzinfo):
+                    if end_time and last_modified > end_time:
                         continue
 
                     log_files.append({
@@ -231,7 +237,7 @@ class LogDownloader:
 
         except ClientError as e:
             print(f"{Colors.RED}Error listing files: {e}{Colors.END}")
-            return []
+            raise
 
     def download_file(
         self,
@@ -277,7 +283,7 @@ class LogDownloader:
                 decompressed_path = local_path.with_suffix('')
                 with gzip.open(local_path, 'rb') as f_in:
                     with open(decompressed_path, 'wb') as f_out:
-                        f_out.write(f_in.read())
+                        shutil.copyfileobj(f_in, f_out)
 
                 # Remove compressed file and update path
                 local_path.unlink()
@@ -315,7 +321,7 @@ class LogDownloader:
 
         if config.get('s3.enabled') != 'true':
             print(f"{Colors.RED}Logging is not enabled for this ALB{Colors.END}")
-            return {'total': 0, 'downloaded': 0, 'skipped': 0, 'failed': 0}
+            return {'total': 0, 'downloaded': 0, 'skipped': 0, 'failed': 1}
 
         bucket = config.get('s3.bucket')
         prefix = config.get('s3.prefix', '')
@@ -337,7 +343,11 @@ class LogDownloader:
 
         # List files
         print(f"{Colors.CYAN}Scanning for log files...{Colors.END}")
-        log_files = self.list_log_files(bucket, base_prefix, start_time, end_time)
+        try:
+            log_files = self.list_log_files(bucket, base_prefix, alb["LoadBalancerArn"], start_time, end_time)
+
+        except ClientError:
+            return dict(total=0, downloaded=0, skipped=0, failed=1)
 
         if not log_files:
             print(f"{Colors.YELLOW}No log files found{Colors.END}")
@@ -431,25 +441,6 @@ def parse_time_duration(duration: str) -> timedelta:
         raise ValueError(f"Invalid duration unit: {unit}. Use m, h, d, or w")
 
 
-def parse_datetime(date_str: str) -> datetime:
-    """Parse datetime string in various formats."""
-    formats = [
-        '%Y-%m-%d',
-        '%Y-%m-%d %H:%M',
-        '%Y-%m-%dT%H:%M',
-        '%Y-%m-%d %H:%M:%S',
-        '%Y-%m-%dT%H:%M:%S',
-    ]
-
-    for fmt in formats:
-        try:
-            return datetime.strptime(date_str, fmt)
-        except ValueError:
-            continue
-
-    raise ValueError(f"Could not parse date: {date_str}")
-
-
 def main():
     parser = argparse.ArgumentParser(
         description='ALB Logs Downloader - Smart download with deduplication',
@@ -479,7 +470,7 @@ def main():
     if args.last:
         try:
             duration = parse_time_duration(args.last)
-            start_time = datetime.now() - duration
+            start_time = datetime.now(timezone.utc) - duration
             print(f"Downloading logs from last {args.last} (since {start_time})")
         except ValueError as e:
             print(f"{Colors.RED}Error: {e}{Colors.END}")
@@ -498,6 +489,9 @@ def main():
         except ValueError as e:
             print(f"{Colors.RED}Error parsing end time: {e}{Colors.END}")
             return 1
+
+    if start_time and end_time and start_time > end_time:
+        parser.error("--end precedes --start")
 
     # Initialize downloader
     downloader = LogDownloader(

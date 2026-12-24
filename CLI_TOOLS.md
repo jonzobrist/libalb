@@ -2,8 +2,6 @@
 
 ## Overview
 
-**Alpha limitations** — Downloads filter by object modification time and can include other ALBs sharing a prefix. Verify file scope before analysis. The analyzer skips gzip files and time filters can discard valid records. See [status and workarounds](README.md#quick-start-from-a-checkout).
-
 The libalb package includes three powerful command-line tools for managing and analyzing AWS Application Load Balancer logs:
 
 1. **alb-logs-manager** - Configuration and log discovery
@@ -261,7 +259,7 @@ alb-logs-analyze ./logs
 Output includes:
 - Total requests
 - Time range
-- Status code distribution (2xx, 3xx, 4xx, 5xx)
+- Paired ALB and target status counts
 - Request methods
 - Response time statistics
 - Data transfer totals
@@ -360,34 +358,39 @@ alb-logs-download my-alb --last 24h
 alb-logs-analyze ./logs
 ```
 
-### Workflow 2: Investigate Production Issue
+### Incident selection
+
+Use a fresh directory for each investigation. Listing and download bounds
+apply to S3 modification time. Extend the download end for delayed delivery
+and repeat later with a wider window if necessary. No fixed buffer guarantees
+completeness. Analysis uses the access record timestamp. Both boundaries
+are inclusive. Times without an offset are UTC and dates mean midnight.
+
 ```bash
-# Incident occurred between 10:00 and 11:00
-
-# 1. Download logs for that timeframe
-alb-logs-download my-alb \
-  --start "2024-01-15 10:00" \
-  --end "2024-01-15 11:00" \
-  --output ./incident-logs
-
-# 2. Find 5xx errors
-alb-logs-analyze ./incident-logs --status 5xx
-
-# 3. Find slow requests
-alb-logs-analyze ./incident-logs --slow 2.0
-
-# 4. Check which URLs were affected
-alb-logs-analyze ./incident-logs \
-  --status 5xx \
-  --top-urls 20
-
-# 5. Check which clients were affected
-alb-logs-analyze ./incident-logs \
-  --status 5xx \
-  --top-clients 10
+alb-logs-download my-alb --start "2024-01-15 10:00" --end "2024-01-15 12:00" \
+  --keep-compressed --output ./incident-logs
+alb-logs-analyze ./incident-logs --start "2024-01-15 10:00" --end "2024-01-15 11:00" \
+  --status 5xx --errors
+alb-logs-analyze ./incident-logs --slow 2 --output json > slow.json
+alb-logs-analyze ./incident-logs --errors --output csv > errors.csv
+alb-logs-analyze ./incident-logs --summary
 ```
 
+Repeat the analysis bounds on exports to restrict them to the same hour.
+For mixed directories add `--alb app/my-alb/abc123` with the actual resource
+ID. Plain and gzip copies of the same file will both be counted.
 
+Filters combine by intersection. Slow means the sum of all three measured
+phases exceeds the threshold in seconds. Negative values indicate missing
+measurements. A dash for target status means no status was recorded.
+Default text shows up to 20 error examples. Use `--errors` for all errors.
+Summary alone skips examples and exact URL rankings. Explicit rankings
+consume memory per distinct value. JSON arrays and CSV rows contain full
+records and may include sensitive client and URL data.
+
+Exit 0 includes valid empty matches. Exit 1 means missing or damaged input
+or malformed records. Inspect stderr before relying on partial output.
+Invalid arguments exit 2.
 
 ### Workflow 3: Capacity Planning
 ```bash
@@ -588,7 +591,7 @@ alb-logs-analyze $OUTPUT_DIR --slow 2.0
 
 #### With jq for JSON processing
 ```bash
-# (Future feature: add --output json flag)
+alb-logs-analyze ./logs --output json | jq '.[].request_url'
 ```
 
 #### With awk for custom analysis

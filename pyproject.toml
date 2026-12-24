@@ -1,9 +1,9 @@
 [project]
 name = "libalb"
 version = "0.1.0"
-description = "A Python library for processing AWS Application Load Balancer access, connection, and health check logs"
+description = "CLI and Python library for troubleshooting AWS Application Load Balancer access logs"
 authors = [
-    {name = "Your Name", email = "your.email@example.com"}
+    {name = "libalb contributors"}
 ]
 readme = "README.md"
 requires-python = ">=3.9"
@@ -37,9 +37,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/yourusername/libalb"
-Repository = "https://github.com/yourusername/libalb"
-Documentation = "https://github.com/yourusername/libalb#readme"
+Homepage = "https://github.com/jonzobrist/libalb"
+Repository = "https://github.com/jonzobrist/libalb"
+Documentation = "https://github.com/jonzobrist/libalb#readme"
 
 [project.scripts]
 alb-logs-manager = "libalb.cli.manager:main"

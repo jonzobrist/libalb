@@ -5,6 +5,7 @@ Access logs contain detailed information about requests sent to the load balance
 Format documentation: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-access-logs.html
 """
 
+import math
 import re
 from dataclasses import dataclass
 from datetime import datetime
@@ -150,7 +151,7 @@ def parse_access_log(line: str) -> AccessLogEntry:
         # 28: classification_reason (quoted string)
 
         # Parse client:port (field 3)
-        client_parts = fields[3].split(':')
+        client_parts = fields[3].rsplit(':', 1)
         client_ip = client_parts[0]
         client_port = int(client_parts[1])
 
@@ -158,7 +159,7 @@ def parse_access_log(line: str) -> AccessLogEntry:
         target_ip = None
         target_port = None
         if fields[4] != "-":
-            target_parts = fields[4].split(':')
+            target_parts = fields[4].rsplit(':', 1)
             target_ip = target_parts[0]
             target_port = int(target_parts[1]) if len(target_parts) > 1 else None
 
@@ -210,6 +211,14 @@ def parse_access_log(line: str) -> AccessLogEntry:
             classification_reason=_parse_optional_str(_parse_quoted_string(fields[28])) if len(fields) > 28 else None,
         )
 
+        if not all(math.isfinite(value) for value in (
+            entry.request_processing_time, entry.target_processing_time, entry.response_processing_time
+        )):
+            raise ValueError("Non-finite phase duration")
+        if not 100 <= entry.elb_status_code <= 599 or (
+            entry.target_status_code is not None and not 100 <= entry.target_status_code <= 599
+        ):
+            raise ValueError("Invalid HTTP status")
         return entry
 
     except (IndexError, ValueError) as e:
