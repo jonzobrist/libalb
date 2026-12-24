@@ -16,6 +16,7 @@ jobs:
       - run: python -m pip install '.[dev,s3]'
       - run: |
           alb-logs-analyze --help
+          alb-logs-smoke --help
           alb-logs-manager --help
           alb-logs-download --help
           python -m pytest

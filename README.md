@@ -18,7 +18,7 @@ machine learning are outside the current scope.
 
 See the [project status and roadmap](PROJECT_OVERVIEW.md) and [CLI guide](CLI_TOOLS.md).
 
-For a live smoke test, see [Test one ALB with ten requests](SINGLE_ALB_TEST.md).
+For an automated live test with `alb-logs-smoke`, see [Test one ALB with ten requests](SINGLE_ALB_TEST.md).
 
 ## Quick start from a checkout
 

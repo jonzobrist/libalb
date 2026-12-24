@@ -46,6 +46,7 @@ Documentation = "https://github.com/jonzobrist/libalb#readme"
 alb-logs-manager = "libalb.cli.manager:main"
 alb-logs-download = "libalb.cli.download:main"
 alb-logs-analyze = "libalb.cli.analyze:main"
+alb-logs-smoke = "libalb.cli.smoke:main"
 
 [build-system]
 requires = ["hatchling"]

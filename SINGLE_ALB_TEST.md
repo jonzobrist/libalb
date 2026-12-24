@@ -1,5 +1,38 @@
 # Test one ALB with ten requests
 
+## Automated check
+
+Use an authorized, read-only HTTPS route that goes directly through the chosen ALB.
+Confirm the AWS profile, region and URL first. The command cannot verify DNS routing.
+Install curl and uv, then run from the checkout.
+
+```bash
+uv sync --locked --extra s3
+.venv/bin/alb-logs-smoke my-test-alb https://staging.example.com/health \
+  --profile staging --region us-west-2
+```
+
+Supply an exact name or ARN. The profile needs the read permissions listed below.
+The utility checks logging, sends ten tagged GETs one second apart without
+following redirects, and expects HTTP 200. Each request has a ten-second limit.
+For a known missing route, use its URL with `--count 3 --expect 404`.
+
+The first S3 check is immediate. Defaults are `--poll 60 --timeout 900` in
+seconds after traffic completes. These control waiting, excluding time needed
+to finish a scan. Each poll lists the regional prefix and can incur AWS costs.
+The analyzer filters by ALB and test times with five seconds of clock tolerance.
+It compares each tagged status and repeats the download to verify prior files
+are skipped. Untagged traffic is ignored during comparison.
+
+A PASS and exit 0 require exact matches and the expected status. A nonzero
+exit can indicate connectivity, AWS permissions, partial parsing, delayed
+delivery, missing or duplicate requests, or unexpected status codes. Save
+the printed run identifier and timestamps for diagnosis. Temporary local logs
+are removed on normal exit and handled failures. No ALB settings or S3 objects
+are changed. Use the manual steps below to inspect raw records.
+
+## Manual alternative
+
 Use this Bash walkthrough to check retrieval, parsing, status codes and repeat
 downloads. It sends ten sequential GETs a second apart. It measures correctness,
 not throughput. No infrastructure changes or load generator are needed.

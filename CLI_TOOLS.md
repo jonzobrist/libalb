@@ -2,11 +2,12 @@
 
 ## Overview
 
-The libalb package includes three powerful command-line tools for managing and analyzing AWS Application Load Balancer logs:
+The libalb package includes four command-line tools for managing and analyzing AWS Application Load Balancer logs:
 
 1. **alb-logs-manager** - Configuration and log discovery
 2. **alb-logs-download** - Smart downloading with deduplication
 3. **alb-logs-analyze** - Local log analysis and insights
+4. **alb-logs-smoke** - [Check a single ALB with tagged requests](SINGLE_ALB_TEST.md)
 
 ## Installation
 
