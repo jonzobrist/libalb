@@ -20,6 +20,8 @@ See the [project status and roadmap](PROJECT_OVERVIEW.md) and [CLI guide](CLI_TO
 
 ## Quick start from a checkout
 
+Requires Python 3.10 or newer.
+
 ```bash
 uv sync --frozen --extra dev --extra s3
 source .venv/bin/activate

@@ -231,7 +231,7 @@ alb-logs-manager --profile my-profile find my-alb
 
 ## Requirements
 
-- Python 3.9+
+- Python 3.10+
 - boto3 (AWS SDK)
 - libalb library
 - AWS credentials with appropriate permissions

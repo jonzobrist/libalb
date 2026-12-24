@@ -15,7 +15,7 @@
 5. **Export and scale.** Round-trip JSON and CSV through standard readers.
    Compare gzip and plain output and benchmark summary memory with unique URLs.
 6. **Package the commands.** Keep checkout wrappers and installed entry points
-   on one implementation. Build the wheel and add CI for Python 3.9 and 3.13.
+   on one implementation. Build the wheel and add CI for Python 3.10 and 3.13.
 
 ## Release checks and later work
 
@@ -23,9 +23,8 @@
    manager listing and download results with known S3 objects, including
    late delivery and an interrupted transfer. Test configuration changes
    separately on a disposable ALB and restore its original settings.
-8. The lockfile refresh updates Black, pytest, Pygments and urllib3. Python
-   3.9 retains older Black, pytest and urllib3 releases. Decide whether to retire
-   3.9 or maintain backports before release.
+8. After merge, confirm GitHub has rescanned the default branch. Python 3.10
+   is the minimum supported version. Keep both Black versions in the audit.
 9. Add TLS or health parsing only when an incident requires it. Obtain
    representative sanitized fixtures and define the question a new CLI
    report must answer. Reconsider Parquet or pandas on downstream demand.

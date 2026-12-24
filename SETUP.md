@@ -4,7 +4,7 @@ This guide walks you through setting up the libalb development environment.
 
 ## Prerequisites
 
-- Python 3.9 or higher
+- Python 3.10 or higher
 - pip (comes with Python)
 
 ## Installation Steps
