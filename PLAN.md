@@ -23,7 +23,9 @@
    manager listing and download results with known S3 objects, including
    late delivery and an interrupted transfer. Test configuration changes
    separately on a disposable ALB and restore its original settings.
-8. Review outstanding dependency alerts and validate upgrades before release.
+8. The lockfile refresh updates Black, pytest, Pygments and urllib3. Python
+   3.9 retains older Black, pytest and urllib3 releases. Decide whether to retire
+   3.9 or maintain backports before release.
 9. Add TLS or health parsing only when an incident requires it. Obtain
    representative sanitized fixtures and define the question a new CLI
    report must answer. Reconsider Parquet or pandas on downstream demand.
